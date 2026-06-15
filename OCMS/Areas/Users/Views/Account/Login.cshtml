@@ -1,0 +1,106 @@
+﻿@model OCMS.Dtos.UserLoginDto
+@using OCMS.Common.CustomClasses
+
+@{
+    ViewBag.Title = "Login";
+    Layout = "~/Areas/Visitors/Views/Shared/_VisitorLayout.cshtml";
+}
+
+<!-- Login Section -->
+<section class="login-section py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <div class="login-card">
+                    <div class="login-header">
+                        <h2>Welcome Back</h2>
+                        <p>Please login to your account</p>
+                    </div>
+
+                    <form id="loginForm" class="login-form"  onsubmit="LoginUser(event)">
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="Email" required placeholder="Enter your email">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" name="Password" required placeholder="Enter your password">
+
+                        </div>
+
+                        <div class="form-options">
+                            <label class="remember-me">
+                                <input type="checkbox"> Remember me
+                            </label>
+                            <a href="/Users/Account/ForgetPassword">Forgot password?</a>
+                        </div>
+
+                        <button type="submit" class="login-btn">Login</button>
+
+                        <div class="login-footer">
+                            Don't have an account? <a href="/Users/Account/Register">Create one</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<script src="~/Assets/assets/js/jquery.min.js"></script>
+
+<script>
+    function LoginUser(event) {
+        event.preventDefault();
+        //event.stopImmediatePropagation();
+        var frm = document.getElementById("loginForm")    //actual from element
+        var frmdata = new FormData(document.getElementById("loginForm"));
+
+        $.ajax({
+            type: "Post",
+            url: "/Users/Account/LoginCheck",
+            data: frmdata,
+            contentType: false,
+            processData: false,
+            success: function (result) {
+
+                if (!result.success && result.errors) {
+                    // Clear previous errors
+                    $(frm).find('.is-invalid').removeClass('is-invalid');
+
+                    // Show errors from server
+                    for (var key in result.errors) {
+                        var input = $(frm).find('[name="' + key + '"]');
+                        input.addClass('is-invalid');
+                        input.siblings('.invalid-feedback').text(result.errors[key][0]);
+                    }
+                    return;
+                }
+
+                if (result == @((int)OperationStatus.Success)) {
+                    alert("Login Successfully");
+                    window.location.href = "/Visitors/Visitor/Index";
+                }
+                else {
+                    alert("User Not Found");
+                }
+            }
+        });
+    }
+        // --- Dynamic removal of errors on user input/change ---
+        $(document).ready(function () {
+            var frm = $("#loginform");
+            frm.find('input, textarea, select').on('input change', function () {
+                var field = $(this);
+
+                if (field.hasClass('is-invalid')) {
+                    field.removeClass('is-invalid');
+                    field.siblings('.invalid-feedback').text('');
+                }
+            });
+        });
+    
+
+</script>

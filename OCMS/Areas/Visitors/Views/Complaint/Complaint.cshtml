@@ -1,0 +1,185 @@
+﻿@model OCMS.Dtos.ComplaintDtos.AddComplaintDto
+@using OCMS.Services.CategoryService
+@using OCMS.Common.CustomClasses
+@{
+    ViewBag.Title = "Complaint";
+    Layout = "~/Areas/Visitors/Views/Shared/_VisitorLayout.cshtml";
+
+    CategoryService categoryService = new CategoryService();
+
+    var CategoryList = categoryService.GetAllService();
+}
+
+<!-- Complaint Registration Section -->
+<section class="complaint-section py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="complaint-card">
+                    <div class="complaint-header">
+                        <h2><i class="fas fa-exclamation-triangle me-2"></i> Register New Complaint</h2>
+                        <p>Please provide complete details about your issue</p>
+                    </div>
+
+                    <form id="complaintForm" class="complaint-form" enctype="multipart/form-data" onsubmit="Complaint(event)" novalidate>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="complaintTitle">Complaint Title</label>
+                                    <input type="text" id="complaintTitle" name="Title" required placeholder="Brief description of your complaint">
+                                    <div class="invalid-feedback">Please enter a complaint title</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+
+                                    <label for="complaintCategory">Category</label>
+                                    <select id="complaintCategory" class="form-select" required name="CategoryId">
+                                        <option value="" selected disabled>Select category</option>
+                                        @foreach (var item in CategoryList)
+                                        {
+                                            <option value='@item.CategoryId'>@item.CategoryName</option>
+                                        }
+                                    </select>
+                                    <div class="invalid-feedback">Please select a category</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="complaintDescription">Detailed Description</label>
+                            <textarea id="complaintDescription" name="Description" rows="5" required
+                                      placeholder="Please describe your complaint in detail including location, time, and any other relevant information"></textarea>
+                            <div class="invalid-feedback">Please provide a detailed description</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="complaintLocation">Location</label>
+                                    <input type="text" id="complaintLocation" name="Location" required
+                                           placeholder="Street address or landmark">
+                                    <div class="invalid-feedback">Please specify location</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="complaintDate">Date of Incident</label>
+                                    <input type="date" id="complaintDate" name="IncidentDate" required>
+                                    <div class="invalid-feedback">Please select date</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Upload Evidence (Optional)</label>
+                            <div class="file-upload-wrapper">
+                                <input type="file" id="complaintFiles" multiple
+                                       accept="image/*,.pdf,.doc,.docx" name="ImageFile"
+                                       class="file-upload-input"> 
+                                <label for="complaintFiles" class="file-upload-label">
+                                    <i class="fas fa-cloud-upload-alt me-2"></i>
+                                    <span>Choose files or drag them here</span>
+                                </label>
+                                <div class="file-preview" id="filePreview"></div>
+                            </div>
+                            <small class="text-muted">Max file size: 5MB (Images, PDF, DOC)</small>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" id="declaration" required>
+                            <label class="form-check-label" for="declaration">
+                                I declare that the information provided is accurate to the best of my knowledge
+                            </label>
+                            <div class="invalid-feedback">You must accept this declaration</div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="reset" class="btn btn-outline-secondary">Clear Form</button>
+                            <button type="submit" class="btn btn-primary">Submit Complaint</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<script src="~/Assets/assets/js/jquery.min.js"></script>
+
+<script>
+
+    function Complaint(event) {
+        event.preventDefault();
+        var frm = document.getElementById("complaintForm")    //actual from element
+        var frmdata = new FormData(document.getElementById("complaintForm"));
+        $.ajax({
+            type: 'Post',
+            url: "/Visitors/Complaint/SaveComplaint",
+            data: frmdata,
+            contentType: false,
+            processData: false,
+            success: function (result) {
+
+                if (!result.success && result.errors) {
+                    // Clear previous errors
+                    $(frm).find('.is-invalid').removeClass('is-invalid');
+
+                    // Show errors from server
+                    for (var key in result.errors) {
+                        var input = $(frm).find('[name="' + key + '"]');
+                        input.addClass('is-invalid');
+                        input.siblings('.invalid-feedback').text(result.errors[key][0]);
+                    }
+                    return;
+                }
+
+                if (result && result.requestUrl) {
+                    // Redirect case
+                    window.location.href = result.requestUrl;
+                }
+                else if (result ==@((int)UserStatus.Approved)) {
+                    alert("Complaint saved Successfully , Your account is approved now you can use all features");
+                }
+                else if (result == @((int)UserStatus.Warning)) {
+                    alert(" Complaint Saved Successfully! Your Account is in Warning kinldy follow terms and conditions")
+                }
+                else {
+                    alert("Complaint Declined! Try Again");
+                }
+            }
+        });
+    }
+
+    // --- Dynamic removal of errors on user input/change ---
+    $(document).ready(function () {
+        var frm = $("#complaintForm");
+        frm.find('input, textarea, select').on('input change', function () {
+            var field = $(this);
+
+            if (field.hasClass('is-invalid')) {
+                field.removeClass('is-invalid');
+                field.siblings('.invalid-feedback').text('');
+            }
+        });
+    });
+
+    // --- Image/File Preview ---
+    $("#complaintFiles").on("change", function () {
+        $("#filePreview").html(""); // clear old previews
+        [...this.files].forEach(file => {
+            if (file.type.startsWith("image/")) {
+                let reader = new FileReader();
+                reader.onload = e => $("#filePreview").append(
+                    `<img src="${e.target.result}" style="max-width:120px; margin:5px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.2);">`
+                );
+                reader.readAsDataURL(file);
+            } else {
+                $("#filePreview").append(`<div>${file.name}</div>`);
+            }
+        });
+    });
+    
+
+</script>
